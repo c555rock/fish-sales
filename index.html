@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f7f6"><title>魚貨銷售管理 V1.1</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17211d;background:#f4f7f5}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);max-width:620px;margin-inline:auto}
+header{padding:20px 4px 12px;display:flex;justify-content:space-between;align-items:center}h1{font-size:22px;margin:0}small,.muted{color:#6c7771}
+.tabs{display:flex;gap:10px;margin:10px 0 16px}.tabs button{flex:1;border:1px solid #cbd5cf;background:white;padding:13px;border-radius:14px;font-size:16px;font-weight:700}
+.tabs button.active{background:#173f32;color:white;border-color:#173f32}
+.card{background:white;border:1px solid #e1e8e3;border-radius:18px;padding:17px;margin:12px 0;box-shadow:0 2px 10px #183d2b08}
+h2{font-size:18px;margin:0 0 14px}.field{margin:13px 0}.field label{display:block;font-size:14px;font-weight:700;margin-bottom:7px}
+input,select,textarea{width:100%;border:1px solid #cbd5cf;border-radius:12px;background:#fff;padding:13px;font:inherit;font-size:16px;color:#17211d}
+textarea{min-height:80px;resize:vertical}.grade{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grade button{padding:14px 4px;border:1px solid #cbd5cf;background:white;border-radius:12px;font-weight:800;font-size:18px}
+.grade button.selected{background:#e5f2eb;border:2px solid #24764f;color:#175b3b}
+.primary{width:100%;border:0;border-radius:13px;padding:15px;background:#1d6848;color:white;font-size:16px;font-weight:800;margin-top:8px}
+.secondary{border:1px solid #cbd5cf;border-radius:12px;padding:12px;background:white;font-weight:700}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#f2f6f3;border-radius:14px;padding:14px}.stat span{font-size:13px;color:#66736b}.stat strong{display:block;font-size:24px;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 7px;border-bottom:1px solid #e8ede9;text-align:right}th:first-child,td:first-child{text-align:left}
+.rowline{display:flex;justify-content:space-between;align-items:center;gap:10px}.hidden{display:none!important}
+.notice{font-size:13px;line-height:1.55;background:#fff8e8;border:1px solid #f0dfb5;border-radius:12px;padding:12px;color:#69521c}
+.record{padding:12px 0;border-bottom:1px solid #edf0ed}.record:last-child{border:0}
+button:disabled{opacity:.45}
+</style>
+</head>
+<body>
+<header><div><h1>魚貨銷售管理</h1><small>V1.1・手機／電腦版</small></div><span id="status" class="muted">尚未匯入 Excel</span></header>
+<div class="tabs"><button id="viewTab" class="active">檢視頁</button><button id="editTab">編輯頁</button><button id="paramTab">參數頁</button></div>
+<section id="viewPage">
+ <div class="card"><h2>① 庫存</h2><table><thead><tr><th>品級</th><th>已出</th><th>剩餘</th></tr></thead><tbody id="stockRows"><tr><td colspan="3" class="muted">請先匯入 Excel</td></tr></tbody></table><p class="muted" style="font-size:12px;margin-bottom:0">Z 組合：扣除數量可在「參數頁」調整。</p></div>
+ <div class="card"><h2>② 銷售總額／利潤</h2><div class="stats"><div class="stat"><span>銷售總額</span><strong id="revenue">$0</strong></div><div class="stat"><span>利潤</span><strong id="profit">$0</strong></div></div><p class="muted" style="font-size:12px;margin-bottom:0">依「參數頁」設定的售價、魚貨成本及加工費計算；既有列的雜項成本沿用 Excel。</p></div>
+ <div class="card"><h2>③ 進貨成本</h2><table><thead><tr><th>品級</th><th>進貨數量</th><th>成本</th></tr></thead><tbody id="purchaseRows"></tbody></table><p class="muted" style="font-size:12px;margin-bottom:0">魚貨成本及加工費可在「參數頁」修改。</p></div>
+ <div class="card"><div class="rowline"><h2 style="margin:0">銷售紀錄</h2><button class="secondary" id="toEdit">新增</button></div><div id="records" class="muted" style="margin-top:10px">尚無資料</div></div>
+</section>
+<section id="editPage" class="hidden">
+ <div class="card"><h2>新增銷售資料</h2>
+  <div class="field"><label>品級</label><div class="grade" id="grades"><button data-grade="A" class="selected">A</button><button data-grade="B">B</button><button data-grade="C">C</button><button data-grade="Z">Z</button></div><div class="muted" id="priceHint" style="margin-top:7px">自動售價：$150／尾</div></div>
+  <div class="field"><label for="qty">數量</label><input id="qty" type="number" min="1" step="1" inputmode="numeric" placeholder="輸入數量"></div>
+  <div class="field"><label for="customer">客戶</label><input id="customer" placeholder="輸入客戶名稱"></div>
+  <div class="field"><label for="note">備註</label><textarea id="note" placeholder="輸入備註"></textarea></div>
+  <button class="primary" id="add">新增資料</button>
+ </div>
+ <div class="card"><h2>Excel 檔案</h2><p class="muted" style="font-size:14px">先匯入原始 Excel，新增紀錄後再匯出更新檔。匯出檔可傳回電腦取代舊檔。</p><div class="field"><label>匯入魚銷售.xlsx</label><input type="file" id="file" accept=".xlsx,.xls"></div><button class="secondary" id="export" style="width:100%">匯出更新後 Excel</button></div>
+</section>
+
+<section id="paramPage" class="hidden">
+ <div class="card">
+  <h2>① 各品級售價</h2>
+  <p class="muted" style="font-size:13px">修改後會套用到銷售金額及利潤計算，不會改動原始 Excel 的既有內容。</p>
+  <div class="field"><label for="priceA">A 級售價（元／尾）</label><input id="priceA" type="number" min="0" step="1"></div>
+  <div class="field"><label for="priceB">B 級售價（元／尾）</label><input id="priceB" type="number" min="0" step="1"></div>
+  <div class="field"><label for="priceC">C 級售價（元／尾）</label><input id="priceC" type="number" min="0" step="1"></div>
+  <div class="field"><label for="priceZ">Z 組售價（元／組）</label><input id="priceZ" type="number" min="0" step="1"></div>
+ </div>
+ <div class="card">
+  <h2>② 成本參數</h2>
+  <div class="field"><label for="fishCost">魚貨成本（元／尾）</label><input id="fishCost" type="number" min="0" step="0.1"></div>
+  <div class="field"><label for="processCost">加工費（元／銷售單位）</label><input id="processCost" type="number" min="0" step="0.1"></div>
+  <p class="muted" style="font-size:13px">A／B／C 每尾算 1 個銷售單位；Z 每組算 1 個銷售單位。</p>
+ </div>
+ <div class="card">
+  <h2>③ Z 組合扣庫存公式</h2>
+  <div class="field"><label for="zB">每組 Z 扣除 B 級（尾）</label><input id="zB" type="number" min="0" step="1"></div>
+  <div class="field"><label for="zC">每組 Z 扣除 C 級（尾）</label><input id="zC" type="number" min="0" step="1"></div>
+ </div>
+ <div class="card">
+  <h2>④ 利潤計算公式</h2>
+  <div class="notice">
+   <b>銷售總額</b>＝各品級售價 × 銷售數量，加總。<br>
+   <b>魚貨成本</b>＝銷售所消耗魚尾數 × 魚貨成本。<br>
+   <b>加工費</b>＝銷售數量 × 加工費。<br>
+   <b>利潤</b>＝銷售總額 − 魚貨成本 − 加工費 − Excel 原有雜項成本。<br>
+   <b>Z 組耗魚</b>＝Z 組數 ×（每組 B 尾數＋每組 C 尾數）。
+  </div>
+  <button class="primary" id="saveParams">儲存參數</button>
+  <button class="secondary" id="resetParams" style="width:100%;margin-top:10px">恢復 V1.0 預設值</button>
+  <p class="muted" id="paramStatus" style="font-size:12px;margin-bottom:0">參數儲存在目前裝置的瀏覽器。</p>
+ </div>
+</section>
+
+<div class="notice" style="margin:14px 0 24px"><b>V1.1 資料說明：</b>銷售資料仍以匯入的 Excel 為主；參數會儲存在目前裝置的瀏覽器。iPhone 與電腦不會自動同步，請以匯出／匯入 Excel 交換資料。</div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const DEFAULT_PARAMS={prices:{A:150,B:150,C:130,Z:399},fishCost:33,processCost:30,zB:2,zC:1};
+let params=loadParams();
+let prices={...params.prices}, cost=params.fishCost, process=params.processCost;
+let grade='A', workbook=null, sheetName='第1期', sales=[], purchase={A:9,B:31,C:36,NG:9}, baseSales=[];
+const money=n=>'$'+Math.round(n||0).toLocaleString('zh-TW');
+function tab(which){
+ $('viewPage').classList.toggle('hidden',which!=='view');
+ $('editPage').classList.toggle('hidden',which!=='edit');
+ $('paramPage').classList.toggle('hidden',which!=='param');
+ $('viewTab').classList.toggle('active',which==='view');
+ $('editTab').classList.toggle('active',which==='edit');
+ $('paramTab').classList.toggle('active',which==='param');
+ if(which==='param')fillParamInputs();
+}
+$('viewTab').onclick=()=>{render();tab('view')};
+$('editTab').onclick=()=>tab('edit');
+$('paramTab').onclick=()=>tab('param');
+$('toEdit').onclick=()=>tab('edit');
+$('grades').addEventListener('click',e=>{let b=e.target.closest('button[data-grade]');if(!b)return;grade=b.dataset.grade;document.querySelectorAll('.grade button').forEach(x=>x.classList.toggle('selected',x===b));$('priceHint').textContent='自動售價：'+money(prices[grade])+(grade==='Z'?'／組':'／尾')});
+function used(){let u={A:0,B:0,C:0,Z:0};sales.forEach(s=>{u[s.grade]=(u[s.grade]||0)+s.qty});return u}
+function render(){
+ const u=used(), left={A:purchase.A-u.A,B:purchase.B-u.B-u.Z*params.zB,C:purchase.C-u.C-u.Z*params.zC,NG:purchase.NG};
+ $('stockRows').innerHTML=['A','B','C','NG'].map(g=>`<tr><td>${g}</td><td>${g==='B'?u.B+u.Z*params.zB:g==='C'?u.C+u.Z*params.zC:u[g]||0}</td><td>${left[g]}</td></tr>`).join('');
+ let rev=sales.reduce((a,s)=>a+prices[s.grade]*s.qty,0);
+ let profit=sales.reduce((a,s)=>{
+  const fishCount=s.qty*(s.grade==='Z'?(params.zB+params.zC):1);
+  return a+prices[s.grade]*s.qty-(fishCount*cost)-(s.qty*process)-(s.misc||0);
+ },0);
+ $('revenue').textContent=money(rev);$('profit').textContent=money(profit);
+ $('purchaseRows').innerHTML=['A','B','C','NG'].map(g=>`<tr><td>${g}</td><td>${purchase[g]}</td><td>${money(purchase[g]*cost)}</td></tr>`).join('')+`<tr><th>合計</th><th>${Object.values(purchase).reduce((a,b)=>a+b,0)}</th><th>${money(Object.values(purchase).reduce((a,b)=>a+b,0)*cost)}</th></tr>`;
+ $('records').innerHTML=sales.length?sales.slice().reverse().map(s=>`<div class="record"><div class="rowline"><b>${s.grade}級　${s.qty}${s.grade==='Z'?'組':'尾'}</b><b>${money(prices[s.grade]*s.qty)}</b></div><div class="muted" style="font-size:13px">${esc(s.customer||'未填客戶')} ${s.note?'・'+esc(s.note):''}</div></div>`).join(''):'尚無資料';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('add').onclick=()=>{
+ const qty=Number($('qty').value);if(!Number.isInteger(qty)||qty<1){alert('請輸入大於 0 的整數數量');return}
+ if(!workbook){alert('請先在下方匯入原始魚銷售.xlsx，才能保留原表並匯出更新檔。');return}
+ const s=workbook.Sheets[sheetName], row=findEmptyRow(s);if(!row){alert('Excel 第 4 至 18 列已滿，請先整理 Excel 或開新期數。');return}
+ const sale={grade,qty,customer:$('customer').value.trim(),note:$('note').value.trim(),row};sales.push(sale);
+ setCell(s,'E'+row,grade);setCell(s,'G'+row,qty);setCell(s,'J'+row,sale.customer);setCell(s,'K'+row,sale.note);
+ $('qty').value='';$('customer').value='';$('note').value='';render();tab('view');
+};
+function setCell(s,addr,v){s[addr]={t:typeof v==='number'?'n':'s',v};}
+function findEmptyRow(s){for(let r=4;r<=18;r++){if(!s['E'+r]||!s['E'+r].v)return r}return null}
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  const data=await f.arrayBuffer();workbook=XLSX.read(data,{type:'array',cellStyles:true,cellFormula:true});
+  sheetName=workbook.SheetNames.includes('第1期')?'第1期':workbook.SheetNames[0];const s=workbook.Sheets[sheetName];
+  sales=[];purchase={A:Number(s.N4?.v||0),B:Number(s.N5?.v||0),C:Number(s.N6?.v||0),NG:Number(s.N7?.v||0)};
+  for(let r=4;r<=18;r++){let g=s['E'+r]?.v,q=Number(s['G'+r]?.v||0);if(prices[g]!==undefined&&q>0)sales.push({grade:g,qty:q,customer:s['J'+r]?.v||'',note:s['K'+r]?.v||'',row:r,misc:Number(s['D'+r]?.v||0)})}
+  // Keep original sheet rows; append only into blank rows.
+  $('status').textContent='已匯入：'+f.name;render();alert('Excel 匯入成功！目前讀取工作表「'+sheetName+'」。');
+ }catch(err){console.error(err);alert('讀取失敗，請確認檔案是 .xlsx 格式。')}
+};
+$('export').onclick=()=>{
+ if(!workbook){alert('請先匯入魚銷售.xlsx');return}
+ // Refresh formula cells for rows in the sales area; Excel will recalculate formulas when opened.
+ const s=workbook.Sheets[sheetName];sales.forEach(x=>{setCell(s,'E'+x.row,x.grade);setCell(s,'G'+x.row,x.qty);setCell(s,'J'+x.row,x.customer);setCell(s,'K'+x.row,x.note)});
+ workbook.Workbook=workbook.Workbook||{};workbook.Workbook.CalcPr={calcMode:'auto',fullCalcOnLoad:true,forceFullCalc:true};
+ const bytes=XLSX.write(workbook,{bookType:'xlsx',type:'array',cellStyles:true});
+ const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='魚銷售_更新版.xlsx';a.click();URL.revokeObjectURL(url);
+};
+function loadParams(){
+ try{
+  const saved=JSON.parse(localStorage.getItem('fishSalesParamsV11')||'null');
+  if(!saved)return JSON.parse(JSON.stringify(DEFAULT_PARAMS));
+  return {...DEFAULT_PARAMS,...saved,prices:{...DEFAULT_PARAMS.prices,...(saved.prices||{})}};
+ }catch(e){return JSON.parse(JSON.stringify(DEFAULT_PARAMS))}
+}
+function fillParamInputs(){
+ $('priceA').value=params.prices.A;
+ $('priceB').value=params.prices.B;
+ $('priceC').value=params.prices.C;
+ $('priceZ').value=params.prices.Z;
+ $('fishCost').value=params.fishCost;
+ $('processCost').value=params.processCost;
+ $('zB').value=params.zB;
+ $('zC').value=params.zC;
+}
+function readParamInputs(){
+ const ids=['priceA','priceB','priceC','priceZ','fishCost','processCost','zB','zC'];
+ for(const id of ids){
+  const el=$(id), value=Number(el.value);
+  if(el.value.trim()===''||!Number.isFinite(value)||value<0){
+   alert('請確認所有參數都是有效的非負數字。');el.focus();return null;
+  }
+ }
+ for(const id of ['zB','zC']){
+  if(!Number.isInteger(Number($(id).value))){
+   alert('Z 組合扣庫存數量必須是整數。');$(id).focus();return null;
+  }
+ }
+ return {
+  prices:{A:Number($('priceA').value),B:Number($('priceB').value),C:Number($('priceC').value),Z:Number($('priceZ').value)},
+  fishCost:Number($('fishCost').value),
+  processCost:Number($('processCost').value),
+  zB:Number($('zB').value),zC:Number($('zC').value)
+ };
+}
+$('saveParams').onclick=()=>{
+ const next=readParamInputs();if(!next)return;
+ params=next;prices={...params.prices};cost=params.fishCost;process=params.processCost;
+ try{
+  localStorage.setItem('fishSalesParamsV11',JSON.stringify(params));
+  $('paramStatus').textContent='已儲存，並立即套用至銷售金額、庫存及利潤。';
+ }catch(e){
+  $('paramStatus').textContent='瀏覽器無法儲存參數，請確認不是私密瀏覽模式。';
+ }
+ $('priceHint').textContent='自動售價：'+money(prices[grade])+(grade==='Z'?'／組':'／尾');
+ render();
+};
+$('resetParams').onclick=()=>{
+ if(!confirm('確定恢復 V1.0 預設參數？'))return;
+ params=JSON.parse(JSON.stringify(DEFAULT_PARAMS));
+ prices={...params.prices};cost=params.fishCost;process=params.processCost;
+ try{localStorage.setItem('fishSalesParamsV11',JSON.stringify(params));}catch(e){}
+ fillParamInputs();
+ $('paramStatus').textContent='已恢復並儲存預設參數。';
+ $('priceHint').textContent='自動售價：'+money(prices[grade])+(grade==='Z'?'／組':'／尾');
+ render();
+};
+fillParamInputs();
+$('priceHint').textContent='自動售價：'+money(prices[grade])+'／尾';
+render();
+</script>
+</body></html>
